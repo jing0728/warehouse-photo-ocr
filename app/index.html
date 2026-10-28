@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Warehouse Vision Count</title>
+  <style>
+    :root{--ink:#18211d;--muted:#66716b;--paper:#f4f5ef;--card:#fff;--line:#dce0d8;--green:#215c44;--orange:#d47b2c;--red:#a43b35}
+    *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{padding:24px max(20px,calc((100vw - 1180px)/2));background:#173d31;color:#fff;display:flex;justify-content:space-between;align-items:end;position:sticky;top:0;z-index:5}
+    header h1{margin:0;font-size:26px} header p{margin:4px 0 0;color:#cfe0d8}.tag{padding:6px 10px;border:1px solid #78998b;border-radius:999px;font-size:12px}
+    main{max-width:1180px;margin:24px auto;padding:0 20px;display:grid;grid-template-columns:280px 1fr;gap:20px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 8px 24px #2031280b}
+    h2{font-size:16px;margin:0 0 14px} label{display:block;color:var(--muted);font-size:12px;margin:12px 0 5px} input,select,button{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}
+    button{cursor:pointer;background:var(--green);color:#fff;border:0;font-weight:650;margin-top:12px}button.secondary{background:#edf2ee;color:var(--green);border:1px solid #cedbd3}button.tiny{width:auto;margin:0;padding:6px 9px;font-size:12px}
+    .job{padding:11px;border:1px solid var(--line);border-radius:9px;margin:8px 0;cursor:pointer}.job.active{border-color:var(--green);background:#eff7f2}.job small{display:block;color:var(--muted)}
+    .empty{color:var(--muted);padding:50px;text-align:center}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}.metric{padding:14px;background:#f6f8f4;border-radius:10px}.metric b{display:block;font-size:22px}.metric small{color:var(--muted)}
+    .sides{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.side{border:1px solid #d5ddd7;border-radius:12px;padding:12px;min-height:150px;background:#fafbf8}.side h3{font-size:14px;margin:0}.sidehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.thumbs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.thumb{width:100%;height:110px;object-fit:cover;border-radius:8px;margin:0}.capture-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}.capture-actions label{margin:0;padding:10px;border-radius:8px;text-align:center;font-weight:650;font-size:13px;cursor:pointer}.camera{background:var(--green);color:#fff}.gallery{background:#edf2ee;color:var(--green);border:1px solid #cedbd3}.capture-actions input{display:none}
+    table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;border-bottom:1px solid var(--line);padding:10px 7px;font-size:13px}th{color:var(--muted);font-weight:600}.pill{display:inline-block;border-radius:999px;padding:3px 8px;font-size:11px;background:#eee}.auto_confirmed,.confirmed{background:#dff1e6;color:#185536}.needs_review{background:#fff0dd;color:#8a4c14}.excluded{background:#eceeed;color:#59625e}
+    .job-head{display:flex;justify-content:space-between;align-items:start;gap:10px}.job-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.job-actions a{display:contents}.back-to-list{display:none}
+    .row2{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-items:end}.row2 button{margin:0}.notice{background:#fff7e8;border-left:3px solid var(--orange);padding:10px;margin:12px 0;font-size:13px}.ocr-state{display:flex;align-items:center;gap:7px;font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:#6cb58c}.busy{position:fixed;inset:0;background:#10251dcc;z-index:20;color:#fff;display:none;place-items:center;text-align:center}.busy.show{display:grid}.spinner{width:36px;height:36px;border:4px solid #ffffff44;border-top-color:#fff;border-radius:50%;animation:spin 1s linear infinite;margin:auto auto 12px}@keyframes spin{to{transform:rotate(360deg)}}
+    @media(max-width:800px){header{position:static;padding:10px 14px;align-items:center}header h1{font-size:17px}header p{display:none}.tag{display:none}.account{font-size:12px}main{display:block;margin:12px auto;padding:0 12px}aside{display:grid;grid-template-columns:1fr;gap:10px}.card{padding:14px;border-radius:12px}aside .card{margin:0!important}.sides{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,1fr)}.metric{padding:10px}.metric b{font-size:19px}.row2{grid-template-columns:1fr 1fr}.thumb{height:145px}table{display:block;overflow-x:auto;white-space:nowrap}
+      /* iOS 在输入框字号低于16px时会自动放大页面，因此手机上固定为16px */
+      input,select{font-size:16px}
+      button.tiny{padding:10px 11px;font-size:13px}
+      .job-head{flex-direction:column;align-items:stretch}.job-head h2{font-size:19px!important}
+      .job-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.job-actions button.tiny{width:100%;margin:0;padding:12px 8px}
+      .back-to-list{display:block}}
+    @media(max-width:440px){.metrics{grid-template-columns:1fr 1fr}.capture-actions{grid-template-columns:1fr 1fr}.row2{grid-template-columns:1fr}.thumb{height:120px}}
+    /* The review queue is the one table read on a phone during a count, and six
+       columns of horizontal scroll made it unusable. Below tablet width each row
+       becomes a stacked card, with the header text carried in per-cell labels. */
+    @media(max-width:800px){
+      .review-table{display:block;white-space:normal;overflow-x:visible}
+      .review-table thead{display:none}
+      .review-table tbody,.review-table tr,.review-table td{display:block;width:100%}
+      .review-table tr{border:1px solid var(--line);border-radius:11px;padding:11px 12px;margin:10px 0;background:#fcfdfb}
+      .review-table td{border:0;padding:4px 0;font-size:14px;white-space:normal;overflow-wrap:anywhere}
+      .review-table td:empty{display:none}
+      .review-table td::before{content:attr(data-label);display:block;color:var(--muted);font-size:11px;margin-bottom:1px}
+      .review-table td[data-label="操作"]{display:flex;gap:8px;margin-top:8px}
+      .review-table td[data-label="操作"]::before{display:none}
+      .review-table td[data-label="操作"] button{flex:1;margin:0;padding:11px;font-size:14px}
+    }
+    .auth-screen{position:fixed;inset:0;background:linear-gradient(145deg,#123b2d,#24674d);z-index:30;display:grid;place-items:center;padding:20px}.auth-card{width:min(420px,100%);background:#fff;border-radius:18px;padding:28px;box-shadow:0 25px 70px #071b1466}.auth-card h1{margin:0 0 4px}.auth-card p{color:var(--muted)}.account{display:flex;gap:8px;align-items:center}.account button{width:auto;margin:0;background:#ffffff18;border:1px solid #ffffff44}.admin-tools{margin-top:16px}.log{font-size:12px;padding:8px 0;border-bottom:1px solid var(--line)}.log b{display:block}.hidden{display:none!important}
+    .roi-modal{position:fixed;inset:0;background:#07140ed9;z-index:40;display:grid;place-items:center;padding:12px}.modal-x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;background:#0b1f17e6;color:#fff;border:1px solid #ffffff66;font-size:22px;line-height:1;padding:0;margin:0;z-index:5}.roi-panel{width:min(1000px,100%);max-height:96vh;overflow:auto;background:#fff;border-radius:14px;padding:14px}.roi-panel canvas{display:block;width:100%;height:auto;max-height:75vh;touch-action:none;background:#222}.roi-actions{display:flex;gap:8px;justify-content:flex-end}.roi-actions button{width:auto}.thumb-item button{width:100%;margin-top:5px}
+  </style>
+</head>
+<body><div class="auth-screen" id="auth"><div class="auth-card"><h1>Warehouse Vision Count</h1><p id="authHint">请登录后继续</p><label>账号</label><input id="username" autocomplete="username"><label>密码</label><input id="password" type="password" autocomplete="current-password"><button id="authButton" onclick="submitAuth()">登录</button></div></div><div class="busy" id="busy"><div><div class="spinner"></div><b>正在本机识别货号</b><div style="opacity:.75;margin-top:5px">请保持页面打开</div></div></div>
+<header id="header" class="hidden"><div><h1>Warehouse Vision Count</h1><p>SO / Package 视觉盘货与扫描结果核验</p></div><div class="account"><span class="tag" id="ocrStatus">正在检查 OCR…</span><span id="who"></span><button class="tiny" onclick="logout()">退出</button></div></header>
+<main id="main" class="hidden">
+  <aside>
+    <section class="card" id="createCard"><h2>开始拍货</h2><label>Sales Order</label><input id="so" placeholder="输入 SO 号码" autocomplete="off" inputmode="text"><button onclick="createJob()">打开 / 创建 SO</button><button class="secondary" onclick="syncPhotoLibrary()">从现有照片库同步</button><p style="font-size:12px;color:var(--muted);margin-bottom:0">相同 SO 只保留一个入口；照片库 Package 会自动归入该 SO。</p></section>
+    <section class="card" style="margin-top:16px"><h2>任务</h2><div id="jobs"></div></section>
+    <section class="card admin-tools hidden" id="adminTools"><h2>主数据与账号</h2><label>完整货号主数据（Excel）</label><input id="masterFile" type="file" accept=".xlsx"><button onclick="importMaster()">导入货号主数据</button><div id="masterResult" style="font-size:12px;color:var(--muted);margin-top:7px"></div><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><label>新账号</label><input id="newUser"><label>临时密码（至少8位）</label><input id="newPassword" type="password"><label>角色</label><select id="newRole"><option value="operator">仓库操作员</option><option value="admin">管理员</option></select><button onclick="createUser()">创建账号</button><button class="secondary" onclick="showLogs()">查看操作日志</button><div id="logs"></div></section>
+  </aside>
+  <section class="card" id="detail"><div class="empty">选择或创建一个 Package 开始</div></section>
+</main><input type="file" id="barcodeFile" accept="image/*" capture="environment" style="display:none" onchange="barcodeVerifyUpload(this)">
+<div class="roi-modal hidden" id="locModal"><button class="modal-x" onclick="closeLocus()" aria-label="关闭">✕</button><div class="roi-panel"><h2 id="locTitle">标签位置</h2><div class="notice" id="locHint"></div><canvas id="locZoom"></canvas><div style="height:8px"></div><canvas id="locFull"></canvas><div class="roi-actions"><button class="secondary" onclick="closeLocus()">关闭</button></div></div></div>
+<div class="roi-modal hidden" id="roiModal"><button class="modal-x" onclick="closeROI()" aria-label="取消">✕</button><div class="roi-panel"><h2>框选主托盘区域</h2><div class="notice">从主托盘左上角拖到右下角。边框以外的背景标签不会进入OCR。</div><canvas id="roiCanvas"></canvas><div class="roi-actions"><button class="secondary" onclick="closeROI()">取消</button><button onclick="saveROI()">保存并重新识别此照片</button></div></div></div>
+<script>
+let active=null,ocrReady=false,currentUser=null,setupRequired=false,jobGroups=[];
+async function api(path, options={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...options});if(!r.ok)throw new Error((await r.json()).error);return r.json()}
+async function boot(){const s=await api('/api/auth/status');setupRequired=s.setup_required;if(s.authenticated){enterApp(s.user)}else{document.querySelector('#authHint').textContent=s.setup_required?'首次使用：创建管理员账号':'请使用分配的账号登录';document.querySelector('#authButton').textContent=s.setup_required?'创建管理员并进入':'登录'}}
+async function submitAuth(){try{const path=setupRequired?'/api/auth/bootstrap':'/api/auth/login';const r=await api(path,{method:'POST',body:JSON.stringify({username:document.querySelector('#username').value,password:document.querySelector('#password').value})});enterApp(r.user)}catch(e){alert(e.message==='invalid_credentials'?'账号或密码错误':e.message)}}
+async function enterApp(user){currentUser=user;document.querySelector('#auth').classList.add('hidden');document.querySelector('#header').classList.remove('hidden');document.querySelector('#main').classList.remove('hidden');document.querySelector('#who').textContent=`${user.username} · ${roleName(user.role)}`;document.querySelector('#createCard').classList.toggle('hidden',!['admin','operator'].includes(user.role));document.querySelector('#adminTools').classList.toggle('hidden',user.role!=='admin');await loadOCRStatus();await loadJobs()}
+function roleName(r){return({admin:'管理员',operator:'仓库操作员',reviewer:'仓库操作员'})[r]||r}
+async function logout(){await api('/api/auth/logout',{method:'POST',body:'{}'});location.reload()}
+async function createUser(){try{await api('/api/users',{method:'POST',body:JSON.stringify({username:document.querySelector('#newUser').value,password:document.querySelector('#newPassword').value,role:document.querySelector('#newRole').value})});alert('账号已创建');document.querySelector('#newUser').value='';document.querySelector('#newPassword').value=''}catch(e){alert(e.message)}}
+async function fileToBase64(f){if(typeof FileReader!=='undefined'){return await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)})}
+ // 锁定模式等环境没有 FileReader；Blob.arrayBuffer 也可能缺失，再退到 Response
+ const buf=f.arrayBuffer?await f.arrayBuffer():await new Response(f).arrayBuffer();const bytes=new Uint8Array(buf);let bin='';for(let i=0;i<bytes.length;i+=32768){bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768))}
+ return btoa(bin)}
+async function importMaster(){const f=document.querySelector('#masterFile').files[0];if(!f)return alert('请选择xlsx文件');document.querySelector('#busy').classList.add('show');try{const content_base64=await fileToBase64(f);const result=await api('/api/master/import',{method:'POST',body:JSON.stringify({filename:f.name,content_base64})});document.querySelector('#masterResult').textContent=`已导入 ${result.count} 个合法货号，识别到 ${result.sources.length} 个货号列`;alert('主数据导入完成')}catch(e){alert('导入失败：'+e.message)}finally{document.querySelector('#busy').classList.remove('show')}}
+async function showLogs(){const logs=await api('/api/activity');document.querySelector('#logs').innerHTML=logs.slice(0,30).map(l=>`<div class="log"><b>${esc(l.username||'未登录')} · ${esc(l.action)}</b>${new Date(l.created_at).toLocaleString()} · ${esc(l.entity_type||'')} ${esc(l.entity_id||'')}</div>`).join('')||'暂无日志'}
+async function loadOCRStatus(){try{const s=await api('/api/ocr/status');ocrReady=s.available;document.querySelector('#ocrStatus').textContent=s.available?'PaddleOCR · 本机':'OCR 未安装'}catch(e){document.querySelector('#ocrStatus').textContent='OCR 状态异常'}}
+async function loadJobs(){jobGroups=await api('/api/jobs');document.querySelector('#jobs').innerHTML=jobGroups.map(g=>{const selected=g.packages.some(p=>p.id===active),latest=g.packages[0];return `<div class="job ${selected?'active':''}" onclick="openSO('${esc(latest.id)}')"><b>${esc(g.so_number)}</b><small>${g.packages.length} 个 Package · ${esc(latest.status)}</small></div>`}).join('')||'<small>暂无任务</small>'}
+async function createJob(){const so=document.querySelector('#so').value.trim();if(!so)return alert('请输入 SO 号码');const j=await api('/api/jobs',{method:'POST',body:JSON.stringify({so_number:so})});active=j.id;await loadJobs();render(j);scrollToDetail()}
+async function syncPhotoLibrary(){const so=document.querySelector('#so').value.trim();if(!so)return alert('请输入 SO 号码');document.querySelector('#busy').classList.add('show');try{const r=await api('/api/photo-library/import',{method:'POST',body:JSON.stringify({so_number:so})});await loadJobs();if(r.jobs.length){active=r.jobs[0].id;render(r.jobs[0]);scrollToDetail()}alert(`同步完成：${r.packages} 个 Package，新下载 ${r.imported} 张，已存在 ${r.skipped} 张。\n照片尚未执行 OCR，请进入对应 Package 后点击“识别未处理照片”。`)}catch(e){alert('照片库同步失败：'+e.message)}finally{document.querySelector('#busy').classList.remove('show')}}
+function scrollToDetail(){if(window.innerWidth<=800)document.querySelector('#detail').scrollIntoView({behavior:'smooth'})}
+function backToList(){window.scrollTo({top:0,behavior:'smooth'})}
+async function openSO(id){await openJob(id);scrollToDetail()}
+async function openJob(id){active=id;await loadJobs();render(await api('/api/jobs/'+id))}
+async function addPackage(){if(!window.currentJob)return;const j=await api('/api/jobs',{method:'POST',body:JSON.stringify({so_number:window.currentJob.so_number,add_package:true})});active=j.id;await loadJobs();render(j)}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function shortfallNotice(j){const all=(j.so_progress||[]).filter(r=>r.delta<0);
+ const rows=all.filter(r=>!r.photo_exempt),scan=all.filter(r=>r.photo_exempt);let out='';
+ const fmt=r=>`${esc(r.sku)} ${r.observed}/${r.expected}`;
+ if(rows.length)out+=`<div class="notice">尚未凑齐 ${j.missing_boxes} 箱，共${rows.length}个货号：${rows.slice(0,12).map(fmt).join('、')}${rows.length>12?` 等${rows.length}个`:''}。请补拍对应面，或到复核队列确认。</div>`;
+ if(scan.length)out+=`<div class="notice">另有 ${j.scanner_only_boxes} 箱属于小件货（${scan.slice(0,8).map(fmt).join('、')}${scan.length>8?` 等${scan.length}个`:''}），尺寸过小无法拍照点数，请走扫描枪补录，不计入拍照缺口。</div>`;
+ return out}
+function nsNotice(j){if(j.netsuite_synced_at)return `<div class="notice">NetSuite只读候选已同步：${j.netsuite_candidates.length}个货号，理论数量${j.netsuite_candidates.reduce((n,x)=>n+x.expected_quantity,0)}。不在本SO的结果不会自动确认。</div>`+shortfallNotice(j);
+ const a=j.netsuite_auto_sync||{};
+ if(a.running)return '<div class="notice">正在后台自动抓取NetSuite候选货号，完成后本页会自动刷新…</div>';
+ if(a.error)return `<div class="notice">NetSuite自动抓取失败：${esc(a.error)}。可用“只读同步NetSuite”按钮重试。</div>`;
+ return '<div class="notice">尚未同步NetSuite候选货号；当前只能使用完整货号主数据校验。</div>'}
+function scheduleNsPoll(j){clearTimeout(window.nsPoll);if(j.netsuite_synced_at||!(j.netsuite_auto_sync&&j.netsuite_auto_sync.running))return;
+ window.nsPoll=setTimeout(()=>{if(active!==j.id)return;
+  const el=document.activeElement,typing=el&&['INPUT','TEXTAREA','SELECT'].includes(el.tagName)&&el.closest('#detail'),busy=document.querySelector('#busy').classList.contains('show');
+  if(typing||busy)return scheduleNsPoll(j); // 正在输入或上传时不打断，稍后再查
+  openJob(active)},4000)}
+function render(j){window.currentJob=j;scheduleNsPoll(j);const obs=j.observations, counts=Object.entries(j.summary.counts),group=jobGroups.find(g=>g.packages.some(p=>p.id===j.id)),packages=group?.packages||[j];document.querySelector('#detail').innerHTML=`
+ <div class="job-head"><div><h2 style="font-size:21px;margin-bottom:3px">${esc(j.so_number)} · ${esc(j.package_number)}</h2><div class="ocr-state"><span class="dot"></span>本机 OCR · 四面各2张 · 外箱不计数</div></div><div class="job-actions"><button class="tiny secondary" onclick="syncNetSuite()">只读同步NetSuite</button><button class="tiny secondary" onclick="rerunOCR('unprocessed')">识别未处理照片</button><button class="tiny secondary" onclick="rerunOCR('all')">全部重新识别</button><button class="tiny secondary" onclick="revalidate()">重新匹配主数据</button><a href="/api/jobs/${j.id}/export.csv"><button class="tiny secondary">导出CSV</button></a><button class="tiny secondary back-to-list" onclick="backToList()">↑ 返回任务列表</button></div></div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0">${packages.map(p=>`<button class="tiny ${p.id===j.id?'':'secondary'}" onclick="openJob('${p.id}')">${esc(p.package_number)}</button>`).join('')}</div>
+ <div class="metrics"><div class="metric"><b>${j.summary.box_count}</b><small>确认箱数</small></div><div class="metric"><b>${j.summary.needs_review}</b><small>待复核</small></div><div class="metric"><b>${j.summary.excluded}</b><small>已排除外箱</small></div><div class="metric"><b>${j.summary.auto_duplicate_observations||0}</b><small>同面重复标签</small></div><div class="metric"><b>${j.summary.cross_side_review||0}</b><small>跨面数量复核</small></div></div>
+ ${nsNotice(j)}
+ <h2>照片采集</h2><div class="sides">${[1,2,3,4].map(s=>side(j,s)).join('')}</div>
+ <div class="notice">手机请选择“现场实拍”直接打开后置相机；已有原图请选择“相册/文件”。每张上传后会立即在本机执行 OCR。</div>
+ <details><summary style="cursor:pointer;font-weight:650">人工补录识别结果</summary><div class="row2"><div><label>货号/标签文字</label><input id="raw" placeholder="XXX 341518"></div><div><label>置信度</label><input id="conf" type="number" value="1" min="0" max="1" step="0.01"></div><div><label>来源照片</label><select id="image"><option value="">未指定</option>${j.images.map(i=>`<option value="${i.id}">Side ${i.side} · ${esc(i.filename)}</option>`).join('')}</select></div><button onclick="addObs()">加入</button></div></details>
+ <h2 style="margin-top:22px">计数汇总</h2><table><thead><tr><th>货号</th><th>箱数</th></tr></thead><tbody>${counts.map(([s,c])=>`<tr><td><b>${esc(s)}</b></td><td>${c}</td></tr>`).join('')||'<tr><td colspan="2">暂无已确认箱子</td></tr>'}</tbody></table>
+ <h2 style="margin-top:22px">识别与复核</h2>${reviewSection(obs)}
+ <button class="secondary" style="margin-top:22px" onclick="addPackage()">＋ 增加托盘 / Package</button>`}
+function side(j,s){const imgs=j.images.filter(i=>i.side===s),disabled=imgs.length>=2?'disabled':'';return `<div class="side"><div class="sidehead"><h3>Side ${s}</h3><span class="pill ${imgs.length>=2?'confirmed':'needs_review'}">${imgs.length}/2</span></div><div class="thumbs">${imgs.map(i=>`<div class="thumb-item"><img class="thumb" src="/${i.stored_path}"><button class="tiny secondary" onclick="openROIById('${i.id}')">${i.roi?'调整托盘范围':'设置托盘范围'}</button><button class="tiny secondary" onclick="deleteImage('${i.id}')">删除 / 重拍</button></div>`).join('')}</div><div class="capture-actions"><label class="camera">📷 现场实拍<input type="file" accept="image/*" capture="environment" onchange="upload(this,${s})" ${disabled}></label><label class="gallery">▧ 相册/文件<input type="file" accept="image/*" onchange="upload(this,${s})" ${disabled}></label></div></div>`}
+function reviewTable(rows){return `<table class="review-table"><thead><tr><th>原始文字</th><th>规范货号</th><th>位置</th><th>类型</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows.map(o=>obsRow(o)).join('')}</tbody></table>`}
+function reviewSection(obs){
+ // 待复核排最前（这是复核时唯一需要动手的部分），已排除其次；
+ // auto_confirmed 数量大且通常无需过目，默认折叠在 <details> 里。
+ const rank={needs_review:0,excluded:1},order=o=>rank[o.status]??2;
+ const pending=obs.filter(o=>order(o)<2).sort((a,b)=>order(a)-order(b));
+ const settled=obs.filter(o=>order(o)===2);
+ if(!obs.length)return '<p style="color:var(--muted)">暂无观察结果</p>';
+ const head=pending.length?reviewTable(pending):'<p style="color:var(--muted);margin:8px 0">没有待复核项 ✓</p>';
+ const tail=settled.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:650">已确认 ${settled.length} 条（自动+人工，点击展开）</summary>${reviewTable(settled)}</details>`:'';
+ return head+tail}
+function obsRow(o){const canReview=['admin','operator','reviewer'].includes(currentUser?.role),p=o.source_location,canLocate=o.image_id&&o.polygon_json,where=(p?`Side ${p.side}<br><small>照片${p.photo} · 第${p.row}行第${p.column}列</small>`:'<small>未记录坐标</small>')+(canLocate?`<br><button class="tiny secondary" onclick="showLocus('${o.id}')">📷 圈出位置</button>`:''),dedupe=String(o.duplicate_group||'').startsWith('auto-side-')?'<br><small>已与同面另一照片合并</small>':'',cross=o.cross_side_review?'<br><small style="color:#a54b00">跨面总数超过NetSuite，必须复核</small>':'';return `<tr><td data-label="原始文字">${esc(o.raw_text)}</td><td data-label="规范货号"><b>${esc(o.normalized_sku)}</b><br><small>${esc(o.match_reason)}</small>${dedupe}${cross}</td><td data-label="位置">${where}</td><td data-label="类型">${esc(o.label_type)}</td><td data-label="状态"><span class="pill ${o.status}">${esc(o.status)}</span></td><td data-label="操作">${canReview&&o.status==='needs_review'?`<button class="tiny" onclick="review('${o.id}','confirmed')">确认</button> <button class="tiny secondary" onclick="barcodeVerify('${o.id}')">▥ 条码验证</button> `:''}${canReview&&o.status!=='excluded'?`<button class="tiny secondary" onclick="review('${o.id}','excluded')">排除</button>`:''}</td></tr>`}
+async function upload(input,side){const f=input.files[0];if(!f)return;document.querySelector('#busy').classList.add('show');try{const content_base64=await fileToBase64(f);await api(`/api/jobs/${active}/images`,{method:'POST',body:JSON.stringify({side,filename:f.name,content_base64,run_ocr:true})});await openJob(active)}catch(e){alert('识别失败：'+e.message)}finally{document.querySelector('#busy').classList.remove('show')}}
+async function deleteImage(id){if(!confirm('删除这张照片及其OCR结果，然后重新拍摄吗？'))return;await api(`/api/images/${id}/delete`,{method:'POST',body:'{}'});await openJob(active)}
+async function addObs(){await api(`/api/jobs/${active}/observations`,{method:'POST',body:JSON.stringify({raw_text:document.querySelector('#raw').value,confidence:Number(document.querySelector('#conf').value),image_id:document.querySelector('#image').value||null})});openJob(active)}
+async function revalidate(){document.querySelector('#busy').classList.add('show');try{await api(`/api/jobs/${active}/revalidate`,{method:'POST',body:'{}'});await openJob(active)}catch(e){alert(e.message)}finally{document.querySelector('#busy').classList.remove('show')}}
+async function syncNetSuite(){document.querySelector('#busy').classList.add('show');try{const r=await api(`/api/jobs/${active}/netsuite-sync`,{method:'POST',body:'{}'});render(r.job);const mc=r.report.master_coverage;const gap=mc&&mc.missing_count?`\n\n提示：${mc.missing_count}个应发货号不在永久主数据中（本单已用SO货号识别，不影响本单）。如需长期补全主数据可加入：\n${mc.missing_from_master.slice(0,10).join(', ')}${mc.missing_count>10?` 等${mc.missing_count}个`:''}`:'';const hint=r.job&&r.job.observations&&r.job.observations.length?'\n\n本单已有识别结果。若希望用SO货号重新识别（可救回主数据缺失的货号），请点击"全部重新识别"。':'\n\n建议先完成本次同步，再拍照/执行OCR，系统会以本SO的货号为准进行识别。';alert(`NetSuite只读同步完成：${r.report.fulfillments}个Item Fulfillment，${r.report.candidate_skus}个货号，共${r.report.expected_quantity}箱。`+hint+gap)}catch(e){alert('NetSuite只读同步失败：'+e.message)}finally{document.querySelector('#busy').classList.remove('show')}}
+async function rerunOCR(scope){scope=scope||'unprocessed';const ask=scope==='all'?'将清除本 Package 现有的机器识别结果，并用当前货号词表对全部照片重新识别（已人工确认的结果会阻止此操作）。照片较多时可能需要数分钟，请保持页面打开。继续？':'将只对尚无识别结果的照片执行 OCR；已有结果和已确认的内容不受影响。继续？';if(!confirm(ask))return;document.querySelector('#busy').classList.add('show');try{await api(`/api/jobs/${active}/rerun-ocr`,{method:'POST',body:JSON.stringify({scope})});await openJob(active)}catch(e){const msg=/job_has_confirmed_results/.test(e.message)?'本 Package 已有人工确认的结果，无法整批重新识别。若只是要补识别新增的照片，请改用"识别未处理照片"。':e.message;alert('识别失败：'+msg)}finally{document.querySelector('#busy').classList.remove('show')}}
+function barcodeVerify(id){window.barcodeTarget=id;document.querySelector('#barcodeFile').value='';document.querySelector('#barcodeFile').click()}
+async function barcodeVerifyUpload(input){const f=input.files[0],id=window.barcodeTarget;if(!f||!id)return;document.querySelector('#busy').classList.add('show');try{const content_base64=await fileToBase64(f);const r=await api(`/api/observations/${id}/barcode-verify`,{method:'POST',body:JSON.stringify({filename:f.name,content_base64})});alert(r.agreed?`条码验证通过：${r.sku}（UPC ${r.upc}），已确认。`:`条码结果为 ${r.sku}（UPC ${r.upc}），与OCR读数 ${r.ocr_sku} 不同 —— 已按条码更正并确认。`);await openJob(active)}catch(e){alert('条码验证失败：'+e.message)}finally{document.querySelector('#busy').classList.remove('show')}}
+async function showLocus(id){
+ const o=window.currentJob.observations.find(x=>x.id===id),img=o&&window.currentJob.images.find(i=>i.id===o.image_id);
+ let poly=null;try{poly=JSON.parse(o.polygon_json||'null')}catch(e){}
+ if(!img||!poly||!poly.length)return alert('这条结果没有记录照片坐标');
+ const p=o.source_location;
+ document.querySelector('#locTitle').textContent=`${o.raw_text} → ${o.normalized_sku}`;
+ document.querySelector('#locHint').textContent=p?`Side ${p.side} · 照片${p.photo} · 第${p.row}行第${p.column}列。上图为放大细节，下图为整张照片中的位置。`:'上图为放大细节，下图为整张照片中的位置。';
+ document.querySelector('#locModal').classList.remove('hidden');
+ const bmp=await createImageBitmap(await(await fetch('/'+img.stored_path)).blob());
+ const xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]);
+ const bx1=Math.min(...xs),by1=Math.min(...ys),bx2=Math.max(...xs),by2=Math.max(...ys),bw=Math.max(bx2-bx1,1),bh=Math.max(by2-by1,1);
+ // 放大细节：标签四周各留约 1.2 倍边距，最多放大 6 倍
+ const padX=Math.max(bw*1.2,60),padY=Math.max(bh*1.2,60);
+ const cx1=Math.max(0,bx1-padX),cy1=Math.max(0,by1-padY),cx2=Math.min(bmp.width,bx2+padX),cy2=Math.min(bmp.height,by2+padY);
+ const zc=document.querySelector('#locZoom'),zs=Math.min(6,960/(cx2-cx1));
+ zc.width=Math.round((cx2-cx1)*zs);zc.height=Math.round((cy2-cy1)*zs);
+ const zx=zc.getContext('2d');
+ zx.drawImage(bmp,cx1,cy1,cx2-cx1,cy2-cy1,0,0,zc.width,zc.height);
+ zx.strokeStyle='#ff7a00';zx.lineWidth=Math.max(3,zc.width/220);
+ zx.strokeRect((bx1-cx1)*zs,(by1-cy1)*zs,bw*zs,bh*zs);
+ // 整图定位：全图暗化，只保留标签区域原亮度并描框
+ const fc=document.querySelector('#locFull'),fs=Math.min(1000,bmp.width)/bmp.width;
+ fc.width=Math.round(bmp.width*fs);fc.height=Math.round(bmp.height*fs);
+ const fx=fc.getContext('2d');
+ fx.drawImage(bmp,0,0,fc.width,fc.height);
+ fx.fillStyle='#00000073';fx.fillRect(0,0,fc.width,fc.height);
+ fx.drawImage(bmp,bx1,by1,bw,bh,bx1*fs,by1*fs,bw*fs,bh*fs);
+ fx.strokeStyle='#ff7a00';fx.lineWidth=Math.max(3,fc.width/300);
+ fx.strokeRect(bx1*fs,by1*fs,bw*fs,bh*fs);
+ bmp.close();
+}
+function closeLocus(){document.querySelector('#locModal').classList.add('hidden')}
+let roiState={image:null,bitmap:null,start:null,rect:null};
+function drawROI(){const c=document.querySelector('#roiCanvas'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(roiState.bitmap)x.drawImage(roiState.bitmap,0,0,c.width,c.height);if(roiState.rect){const r=roiState.rect;x.strokeStyle='#ff7a00';x.lineWidth=Math.max(3,c.width/300);x.fillStyle='#ff7a0022';x.fillRect(r.x*c.width,r.y*c.height,r.width*c.width,r.height*c.height);x.strokeRect(r.x*c.width,r.y*c.height,r.width*c.width,r.height*c.height)}}
+async function openROI(image){roiState={image,bitmap:null,start:null,rect:image.roi};document.querySelector('#roiModal').classList.remove('hidden');const bitmap=await createImageBitmap(await (await fetch('/'+image.stored_path)).blob());roiState.bitmap=bitmap;const c=document.querySelector('#roiCanvas'),max=1000;c.width=Math.min(max,bitmap.width);c.height=Math.round(c.width*bitmap.height/bitmap.width);drawROI()}
+function openROIById(id){const image=window.currentJob.images.find(i=>i.id===id);if(image)openROI(image)}
+function closeROI(){document.querySelector('#roiModal').classList.add('hidden')}
+function roiPoint(e){const c=document.querySelector('#roiCanvas'),b=c.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)),y:Math.max(0,Math.min(1,(e.clientY-b.top)/b.height))}}
+document.querySelector('#roiCanvas').addEventListener('pointerdown',e=>{roiState.start=roiPoint(e);e.currentTarget.setPointerCapture(e.pointerId)});document.querySelector('#roiCanvas').addEventListener('pointermove',e=>{if(!roiState.start)return;const p=roiPoint(e),s=roiState.start;roiState.rect={x:Math.min(s.x,p.x),y:Math.min(s.y,p.y),width:Math.abs(p.x-s.x),height:Math.abs(p.y-s.y)};drawROI()});document.querySelector('#roiCanvas').addEventListener('pointerup',()=>roiState.start=null);
+async function saveROI(){if(!roiState.rect||roiState.rect.width<.05||roiState.rect.height<.05)return alert('请框选完整主托盘');closeROI();document.querySelector('#busy').classList.add('show');try{await api(`/api/images/${roiState.image.id}/roi`,{method:'POST',body:JSON.stringify({roi:roiState.rect})});await openJob(active)}catch(e){alert('保存失败：'+e.message)}finally{document.querySelector('#busy').classList.remove('show')}}
+async function review(id,status){await api(`/api/observations/${id}/review`,{method:'POST',body:JSON.stringify({status})});openJob(active)}
+boot();
+</script></body></html>

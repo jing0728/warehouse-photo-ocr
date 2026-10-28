@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Runtime and generated data — never commit:
+#  - warehouse_ocr.sqlite3 holds user password hashes and session tokens
+#  - uploads/ and audits/ hold downloaded photos and customer business data
+#  - skus.txt is the imported item master (business data, loaded via the UI)
+#  - caches and training-review are regenerated on demand
+data/
+
+# Local environments, credentials and generated caches
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+*.pem
+*.key

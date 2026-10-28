@@ -1,0 +1,5 @@
+paddlepaddle==3.2.0
+paddleocr==3.7.0
+
+pillow-heif==1.5.0
+zxing-cpp==3.1.1
