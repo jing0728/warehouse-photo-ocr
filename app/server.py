@@ -346,7 +346,7 @@ class Handler(BaseHTTPRequestHandler):
                 raw = base64.b64decode(body["content_base64"], validate=True)
                 decoded = decode_barcodes(raw)
                 if not decoded:
-                    return self.error_json(HTTPStatus.UNPROCESSABLE_ENTITY, "no_barcode_found: 请靠近标签重拍，让条码占画面约三分之一")
+                    return self.error_json(HTTPStatus.UNPROCESSABLE_ENTITY, "no_barcode_found: move closer and retake so the barcode fills about a third of the frame")
                 resolved = {}
                 for code in decoded:
                     match = STORE.resolve_upc(code["text"])
@@ -354,9 +354,9 @@ class Handler(BaseHTTPRequestHandler):
                         resolved[match["sku"]] = code
                 if not resolved:
                     values = ", ".join(sorted({code["text"] for code in decoded}))
-                    return self.error_json(HTTPStatus.UNPROCESSABLE_ENTITY, f"unknown_upc: {values} 不在已知UPC映射中（同步过的SO会自动补充映射）")
+                    return self.error_json(HTTPStatus.UNPROCESSABLE_ENTITY, f"unknown_upc: {values} not in the known UPC map (synced orders add mappings automatically)")
                 if len(resolved) > 1:
-                    return self.error_json(HTTPStatus.UNPROCESSABLE_ENTITY, f"ambiguous_barcodes: 画面中有多个不同货号的条码({', '.join(sorted(resolved))})，请只拍一箱")
+                    return self.error_json(HTTPStatus.UNPROCESSABLE_ENTITY, f"ambiguous_barcodes: several barcodes for different SKUs in view ({', '.join(sorted(resolved))}) - photograph one box only")
                 sku, code = next(iter(resolved.items()))
                 # Keep the evidence photo: it changed a count decision.
                 evidence_dir = UPLOADS / "verify"

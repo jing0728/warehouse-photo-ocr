@@ -147,7 +147,15 @@ def so_candidate_review(sku: str, candidates: set[str]) -> tuple[str, str] | Non
     items, which is sparse enough for the same edit-distance-1 rule to be a
     safe auto-correction instead of a coin flip.
     """
-    if not candidates or sku in candidates:
+    if not candidates:
+        return None
+    restored = repeat_digit_restorations(sku) & candidates
+    if sku in candidates:
+        # Both '233365R' and '2333365R' on one order: a read of the shorter
+        # one may be the longer label with a dropped repeat, so it cannot
+        # stand unreviewed.
+        if restored:
+            return sku, "netsuite_repeat_digit_ambiguous"
         return None
     possible = [
         candidate for candidate in candidates
@@ -157,7 +165,18 @@ def so_candidate_review(sku: str, candidates: set[str]) -> tuple[str, str] | Non
     ]
     if len(possible) == 1:
         return possible[0], "netsuite_unique_fuzzy_review"
+    if len(restored) == 1:
+        # Several ordered items are one edit away, but the dominant OCR error
+        # on these labels is a dropped digit inside a run ('1333926R' read as
+        # '133926R', 68 of 80 such misreads in the 20-SO resolution sweep), so
+        # prefer the candidate that restores one.
+        return next(iter(restored)), "netsuite_repeat_digit_review"
     return sku, "not_in_netsuite_so"
+
+
+def repeat_digit_restorations(sku: str) -> set[str]:
+    """Item numbers that read as ``sku`` if one digit of a run was dropped."""
+    return {sku[:i] + sku[i] + sku[i:] for i, char in enumerate(sku) if char.isdigit()}
 
 
 @dataclass(frozen=True)

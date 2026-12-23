@@ -12,6 +12,10 @@ A local warehouse photo-counting prototype that organizes images by sales order,
 - Read-only NetSuite order-candidate queries and background synchronization, requiring your own integration setup.
 - Human-review exports and YOLO label-detection dataset preparation.
 
+## Demo with sample data
+
+See [demo/README.md](demo/README.md): made-up part numbers, a sample order and synthetic label photos, runnable on any Windows machine. The interface is in English.
+
 ## Technology
 
 Python HTTP server, SQLite, PaddleOCR/PaddlePaddle, and HTML/JavaScript. `requirements-ocr.txt` includes OCR, HEIF image support, and barcode decoding dependencies.
